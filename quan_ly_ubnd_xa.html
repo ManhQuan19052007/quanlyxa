@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quản lý UBND Xã</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Segoe UI,Roboto,sans-serif;background:#f1f5f9;color:#0f172a}
+header{background:#b91c1c;color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+header h1{margin:0;font-size:19px}nav{display:flex;gap:6px;flex-wrap:wrap}
+nav button{background:#fff2;color:#fff;border:0;padding:8px 14px;border-radius:8px;cursor:pointer;font-weight:600}
+nav button.on{background:#fff;color:#b91c1c}main{padding:18px;max-width:1200px;margin:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.card{background:#fff;border-radius:12px;padding:16px;box-shadow:0 1px 3px #0002}
+.big{font-size:30px;font-weight:800}.muted{color:#64748b;font-size:13px}
+table{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden}
+th,td{padding:9px 10px;text-align:left;border-bottom:1px solid #e2e8f0;font-size:14px}th{background:#f8fafc}
+.btn{background:#b91c1c;color:#fff;border:0;padding:8px 14px;border-radius:8px;cursor:pointer;font-weight:600}
+.btn.g{background:#e2e8f0;color:#0f172a}.btn.s{padding:4px 9px;font-size:12px}
+.tag{padding:3px 8px;border-radius:99px;font-size:12px;font-weight:600}
+.t0{background:#e0e7ff;color:#3730a3}.t1{background:#fef3c7;color:#92400e}.t2{background:#dcfce7;color:#166534}.late{background:#fee2e2;color:#991b1b}
+.bar{height:10px;background:#e2e8f0;border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:#dc2626}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:10px 0}
+input,select,textarea{padding:8px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;width:100%}
+dialog{border:0;border-radius:14px;width:min(480px,94vw);padding:20px}dialog label{display:block;margin:8px 0 3px;font-size:13px;font-weight:600}
+.tbl{overflow-x:auto}
+/* === Chế độ dễ dùng cho người lớn tuổi === */
+body{font-size:19px;line-height:1.5}header h1{font-size:24px}
+nav button{font-size:18px;padding:12px 18px}
+th,td{font-size:18px;padding:14px 12px}.muted{font-size:16px;color:#475569}
+.btn{font-size:18px;padding:12px 20px;border-radius:12px}.btn.s{font-size:17px;padding:10px 14px}
+input,select,textarea{font-size:20px;padding:14px;border:2px solid #94a3b8}
+dialog{width:min(560px,96vw);padding:26px}dialog h3{font-size:26px;margin-top:0}dialog label{font-size:19px;margin-top:16px}
+.tag{font-size:16px;padding:6px 12px}.big{font-size:40px}
+.quick{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-bottom:22px}
+.quick button{border:0;border-radius:18px;padding:26px 16px;font-size:24px;font-weight:800;color:#fff;cursor:pointer;box-shadow:0 3px 8px #0003}
+.quick small{display:block;font-size:16px;font-weight:500;opacity:.9;margin-top:6px}
+#toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:#166534;color:#fff;font-size:22px;font-weight:700;padding:18px 30px;border-radius:14px;display:none;z-index:99;box-shadow:0 4px 14px #0005}
+.hint{background:#fef9c3;border-radius:10px;padding:10px 14px;font-size:17px;margin-bottom:6px}
+</style></head><body>
+<header><h1>🏛️ UBND Xã — Bảng điều hành Chủ tịch</h1>
+<nav id="nav"></nav></header><main id="app"></main>
+<dialog id="dlg"><form method="dialog" id="frm"></form></dialog>
+<script>
+const KEY='ubndxa_v1',today=()=>new Date().toISOString().slice(0,10);
+const PB=['Lãnh đạo UBND','Văn phòng HĐND & UBND','Phòng Kinh tế','Phòng Văn hóa - Xã hội','Trung tâm Phục vụ HCC'];
+const seedNames=['Nguyễn Văn An','Trần Thị Bình','Lê Văn Cường','Phạm Thị Dung','Hoàng Văn Em','Vũ Thị Hoa','Đặng Văn Giang','Bùi Thị Hà','Đỗ Văn Hùng','Ngô Thị Lan','Dương Văn Khoa','Lý Thị Mai','Phan Văn Nam','Trịnh Thị Oanh','Mai Văn Phúc','Tạ Thị Quyên','Hồ Văn Sơn','Chu Thị Thảo','Lưu Văn Tuấn','Cao Thị Uyên','Đinh Văn Việt','Kiều Thị Xuân','Lâm Văn Yên','Tô Thị Ánh','Quách Văn Bảo','Mạc Thị Châu','Triệu Văn Đức'];
+const seedCV=['Chủ tịch','Phó Chủ tịch','Phó Chủ tịch'];const dist=[0,0,0,1,1,1,1,1,1,2,2,2,2,2,2,3,3,3,3,3,3,4,4,4,4,4,4];
+let D=JSON.parse(localStorage.getItem(KEY)||'null')||{pb:PB.map((n,i)=>({id:i+1,ten:n})),
+ ns:seedNames.map((n,i)=>({id:i+1,ten:n,pb:dist[i]+1,cv:seedCV[i]||(i%6==3?'Trưởng phòng':'Chuyên viên'),sdt:'09'+String(10000000+i*3571).slice(0,8),tt:'Đang làm việc'})),cv:[]};
+const save=()=>localStorage.setItem(KEY,JSON.stringify(D));
+const nid=a=>Math.max(0,...a.map(x=>x.id))+1,pbn=id=>(D.pb.find(p=>p.id==id)||{}).ten||'—',nsn=id=>(D.ns.find(p=>p.id==id)||{}).ten||'—';
+const isLate=c=>c.tt!=2&&c.han&&c.han<today();
+const ST=['Mới giao','Đang làm','Hoàn thành'];
+const tabs={tq:'📊 Tổng quan',pb:'🏢 Phòng ban',ns:'👥 Nhân sự',cv:'📋 Giao việc',dl:'💾 Dữ liệu'};let tab='tq',fpb='';
+function nav(){document.getElementById('nav').innerHTML=Object.entries(tabs).map(([k,v])=>`<button class="${k==tab?'on':''}" onclick="tab='${k}';render()">${v}</button>`).join('')}
+function stTag(c){return isLate(c)?'<span class="tag late">Quá hạn</span>':`<span class="tag t${c.tt}">${ST[c.tt]}</span>`}
+const V={
+tq(){const late=D.cv.filter(isLate).length,done=D.cv.filter(c=>c.tt==2).length,act=D.ns.filter(n=>n.tt=='Đang làm việc').length;
+ return `<div class="quick">
+ <button style="background:#dc2626" onclick="fCV()">➕ GIAO VIỆC MỚI<small>Bấm để giao việc cho cán bộ</small></button>
+ <button style="background:#2563eb" onclick="fNS()">👤 THÊM NGƯỜI<small>Bấm để thêm cán bộ mới</small></button>
+ <button style="background:#16a34a" onclick="tab='cv';render()">📋 XEM CÔNG VIỆC<small>Đánh dấu việc đã xong</small></button>
+ <button style="background:#9333ea" onclick="tab='ns';render()">👥 DANH SÁCH NGƯỜI<small>Xem, sửa thông tin</small></button></div>
+ <div class="grid">
+ <div class="card"><div class="muted">Tổng cán bộ</div><div class="big">${D.ns.length}</div><div class="muted">${act} đang làm việc</div></div>
+ <div class="card"><div class="muted">Phòng ban</div><div class="big">${D.pb.length}</div></div>
+ <div class="card"><div class="muted">Công việc</div><div class="big">${D.cv.length}</div><div class="muted">${done} hoàn thành</div></div>
+ <div class="card" style="${late?'border:2px solid #dc2626':''}"><div class="muted">Quá hạn</div><div class="big" style="color:#dc2626">${late}</div></div></div>
+ <h3>Phân bổ nhân sự & khối lượng việc theo phòng ban</h3><div class="grid">${D.pb.map(p=>{const ns=D.ns.filter(n=>n.pb==p.id),cv=D.cv.filter(c=>ns.some(n=>n.id==c.nguoi)),dn=cv.filter(c=>c.tt==2).length,pc=cv.length?Math.round(dn*100/cv.length):0;
+ return `<div class="card"><b>${p.ten}</b><div class="muted">${ns.length} người · ${cv.length} việc · ${cv.filter(isLate).length} quá hạn</div><div class="bar" style="margin-top:8px"><i style="width:${pc}%"></i></div><div class="muted">Hoàn thành ${pc}%</div></div>`}).join('')}</div>
+ <h3>Cán bộ đang nhiều việc nhất</h3><div class="tbl"><table><tr><th>Cán bộ</th><th>Phòng ban</th><th>Việc đang xử lý</th><th>Quá hạn</th></tr>${D.ns.map(n=>({n,o:D.cv.filter(c=>c.nguoi==n.id&&c.tt!=2)})).sort((a,b)=>b.o.length-a.o.length).slice(0,8).map(x=>`<tr><td>${x.n.ten}</td><td>${pbn(x.n.pb)}</td><td>${x.o.length}</td><td>${x.o.filter(isLate).length}</td></tr>`).join('')}</table></div>`},
+pb(){return `<div class="row"><h3>Phòng ban</h3><button class="btn" onclick="fPB()">+ Thêm phòng ban</button></div><div class="tbl"><table><tr><th>Tên</th><th>Số người</th><th>Trưởng/Phụ trách</th><th></th></tr>${D.pb.map(p=>{const ns=D.ns.filter(n=>n.pb==p.id);const tp=ns.find(n=>/Chủ tịch|Trưởng/.test(n.cv));
+ return `<tr><td><b>${p.ten}</b></td><td>${ns.length}</td><td>${tp?tp.ten:'—'}</td><td><button class="btn g s" onclick="fpb=${p.id};tab='ns';render()">Xem</button> <button class="btn g s" onclick="fPB(${p.id})">Sửa</button> <button class="btn g s" onclick="delPB(${p.id})">Xóa</button></td></tr>`}).join('')}</table></div>`},
+ns(){const list=D.ns.filter(n=>!fpb||n.pb==fpb);return `<div class="row"><h3>Nhân sự (${list.length}/${D.ns.length})</h3><div style="display:flex;gap:8px"><select onchange="fpb=this.value;render()"><option value="">Tất cả phòng ban</option>${D.pb.map(p=>`<option value="${p.id}" ${p.id==fpb?'selected':''}>${p.ten}</option>`).join('')}</select><button class="btn" onclick="fNS()">+ Thêm</button></div></div>
+ <div class="tbl"><table><tr><th>Họ tên</th><th>Chức vụ</th><th>Phòng ban</th><th>SĐT</th><th>Trạng thái</th><th>Việc</th><th></th></tr>${list.map(n=>`<tr><td><b>${n.ten}</b></td><td>${n.cv}</td><td>${pbn(n.pb)}</td><td>${n.sdt}</td><td>${n.tt}</td><td>${D.cv.filter(c=>c.nguoi==n.id&&c.tt!=2).length}</td><td><button class="btn g s" onclick="fNS(${n.id})">Sửa</button> <button class="btn g s" onclick="delNS(${n.id})">Xóa</button></td></tr>`).join('')}</table></div>`},
+cv(){const l=[...D.cv].sort((a,b)=>(a.tt==2)-(b.tt==2)||(a.han||'').localeCompare(b.han||''));return `<div class="row"><h3>Công việc giao</h3><button class="btn" onclick="fCV()">+ Giao việc</button></div>
+ <div class="tbl"><table><tr><th>Nội dung</th><th>Người thực hiện</th><th>Phòng ban</th><th>Hạn</th><th>Ưu tiên</th><th>Trạng thái</th><th></th></tr>${l.map(c=>{const n=D.ns.find(x=>x.id==c.nguoi)||{};return `<tr><td><b>${c.ten}</b><div class="muted">${c.mota||''}</div></td><td>${n.ten||'—'}</td><td>${pbn(n.pb)}</td><td>${c.han||''}</td><td>${c.ut}</td><td>${stTag(c)}</td><td>${c.tt<2?`<button class="btn s" onclick="adv(${c.id})">${c.tt?'✔ Xong':'▶ Bắt đầu'}</button> `:''}<button class="btn g s" onclick="fCV(${c.id})">Sửa</button> <button class="btn g s" onclick="delCV(${c.id})">Xóa</button></td></tr>`}).join('')||'<tr><td colspan=7 class="muted">Chưa có công việc nào.</td></tr>'}</table></div>`},
+dl(){return `<div class="card"><h3>Sao lưu / khôi phục</h3><p class="muted">Dữ liệu lưu trên trình duyệt này. Nên xuất file định kỳ để sao lưu.</p>
+ <button class="btn" onclick="exp()">⬇ Xuất JSON</button> <button class="btn" onclick="csv()">⬇ Xuất danh sách CSV (Excel)</button> <label class="btn g">⬆ Nhập JSON<input type="file" hidden accept=".json" onchange="imp(this)"></label>
+ <p><button class="btn g" onclick="if(confirm('Xóa toàn bộ và tạo lại dữ liệu mẫu?')){localStorage.removeItem(KEY);location.reload()}">Đặt lại dữ liệu mẫu</button></p></div>`}};
+function render(){nav();document.getElementById('app').innerHTML=V[tab]()}
+function form(title,fields,obj,onSave){const f=document.getElementById('frm');f.innerHTML=`<h3>${title}</h3>`+fields.map(([k,l,t,o])=>`<label>${l}</label>`+(t=='sel'?`<select name="${k}">${o.map(([v,x])=>`<option value="${v}" ${obj[k]==v?'selected':''}>${x}</option>`).join('')}</select>`:t=='ta'?`<textarea name="${k}">${obj[k]||''}</textarea>`:`<input name="${k}" type="${t||'text'}" value="${obj[k]??''}" ${k=='ten'?'required':''}>`)).join('')+`<div class="row" style="margin-top:22px"><button class="btn g" value="x" formnovalidate style="flex:1">✖ Hủy</button><button class="btn" value="ok" style="flex:2;background:#16a34a;font-size:22px">✔ LƯU LẠI</button></div>`;
+ const d=document.getElementById('dlg');d.onclose=()=>{if(d.returnValue=='ok'){const fd=Object.fromEntries(new FormData(f));onSave(fd);save();render()}};d.returnValue='';d.showModal()}
+const up=(arr,id,fd,num=[])=>{num.forEach(k=>fd[k]=+fd[k]);if(id)Object.assign(arr.find(x=>x.id==id),fd);else arr.push({id:nid(arr),...fd})};
+function toast(m){let t=document.getElementById('toast');if(!t){t=document.createElement('div');t.id='toast';document.body.appendChild(t)}t.textContent='✅ '+m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',2500)}
+function fPB(id){const o=id?D.pb.find(x=>x.id==id):{};form(id?'✏️ Sửa phòng ban':'🏢 Thêm phòng ban',[['ten','Tên phòng ban']],o,fd=>{up(D.pb,id,fd);toast('Đã lưu phòng ban')})}
+function fNS(id){const o=id?D.ns.find(x=>x.id==id):{pb:fpb||D.pb[0]?.id,tt:'Đang làm việc',cv:'Chuyên viên'};form(id?'✏️ Sửa thông tin cán bộ':'👤 Thêm cán bộ mới',[['ten','1. Họ và tên (bắt buộc)'],['pb','2. Thuộc phòng ban nào?','sel',D.pb.map(p=>[p.id,p.ten])],['cv','3. Chức vụ','sel',['Chủ tịch','Phó Chủ tịch','Trưởng phòng','Phó phòng','Chuyên viên','Công chức','Nhân viên'].concat(o.cv&&!['Chủ tịch','Phó Chủ tịch','Trưởng phòng','Phó phòng','Chuyên viên','Công chức','Nhân viên'].includes(o.cv)?[o.cv]:[]).map(x=>[x,x])],['sdt','4. Số điện thoại / Zalo (không bắt buộc)','tel'],['tt','5. Tình trạng','sel',['Đang làm việc','Nghỉ phép','Đi công tác','Nghỉ ốm'].map(x=>[x,x])]],o,fd=>{up(D.ns,id,fd,['pb']);toast(id?'Đã lưu thay đổi':'Đã thêm '+fd.ten)})}
+function fCV(id){const o=id?D.cv.find(x=>x.id==id):{tt:0,ut:'Bình thường',han:new Date(Date.now()+7*864e5).toISOString().slice(0,10)};const f=[['ten','1. Việc cần làm là gì? (bắt buộc)'],['nguoi','2. Giao cho ai?','sel',D.pb.flatMap(p=>D.ns.filter(n=>n.pb==p.id).map(n=>[n.id,n.ten+' ('+p.ten+')']))],['han','3. Hạn chót (mặc định 7 ngày)','date'],['ut','4. Mức độ gấp','sel',[['Bình thường','🟢 Bình thường'],['Cao','🟠 Gấp'],['Khẩn','🔴 Rất gấp']]],['mota','5. Ghi chú thêm (không bắt buộc)','ta']];if(id)f.push(['tt','6. Tình trạng','sel',ST.map((x,i)=>[i,x])]);form(id?'✏️ Sửa công việc':'➕ Giao việc mới',f,o,fd=>{if(!id)fd.tt=0;up(D.cv,id,fd,['nguoi','tt']);toast(id?'Đã lưu thay đổi':'Đã giao việc cho '+nsn(fd.nguoi))})}
+function adv(id){const c=D.cv.find(x=>x.id==id);c.tt++;save();render();toast(c.tt==2?'Đã đánh dấu HOÀN THÀNH':'Đã chuyển sang ĐANG LÀM')}
+function delPB(id){if(D.ns.some(n=>n.pb==id))return alert('Phòng ban này vẫn còn người.\nHãy chuyển người sang phòng khác trước khi xóa.');if(confirm('Bạn có chắc muốn XÓA phòng ban "'+pbn(id)+'" không?')){D.pb=D.pb.filter(x=>x.id!=id);save();render();toast('Đã xóa')}}
+function delNS(id){if(confirm('Bạn có chắc muốn XÓA cán bộ "'+nsn(id)+'" không?\nViệc này không thể hoàn tác.')){D.ns=D.ns.filter(x=>x.id!=id);save();render();toast('Đã xóa')}}
+function delCV(id){if(confirm('Bạn có chắc muốn XÓA công việc này không?')){D.cv=D.cv.filter(x=>x.id!=id);save();render();toast('Đã xóa')}}
+function dl(name,txt,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type}));a.download=name;a.click()}
+function exp(){dl('ubnd_xa_'+today()+'.json',JSON.stringify(D,null,1),'application/json')}
+function csv(){dl('nhan_su.csv','\ufeffHọ tên,Chức vụ,Phòng ban,SĐT,Trạng thái\n'+D.ns.map(n=>[n.ten,n.cv,pbn(n.pb),n.sdt,n.tt].map(x=>`"${x}"`).join(',')).join('\n'),'text/csv')}
+function imp(i){const r=new FileReader();r.onload=()=>{try{D=JSON.parse(r.result);save();render();alert('Đã nhập dữ liệu')}catch(e){alert('File lỗi')}};r.readAsText(i.files[0])}
+render();
+</script></body></html>
